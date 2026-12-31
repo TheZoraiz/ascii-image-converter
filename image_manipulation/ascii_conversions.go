@@ -85,7 +85,16 @@ func ConvertToAsciiChars(imgSet [][]AsciiPixel, negative, colored, grayscale, co
 		var tempSlice []AsciiChar
 
 		for j := 0; j < width; j++ {
-			value := float64(imgSet[i][j].charDepth)
+			pixel := imgSet[i][j]
+			if negative && pixel.alpha == 0 {
+				tempSlice = append(tempSlice, AsciiChar{Simple: " ", OriginalColor: " ", SetColor: " "})
+				continue
+			}
+			value := float64(pixel.charDepth)
+			if negative {
+				// Composite on white before reversing the character table.
+				value += float64(255 - pixel.alpha)
+			}
 
 			// Gets appropriate string index from chosenTable by percentage comparisons with its length
 			tempFloat := (value / MAX_VAL) * float64(len(chosenTable))
@@ -107,10 +116,11 @@ func ConvertToAsciiChars(imgSet [][]AsciiPixel, negative, colored, grayscale, co
 			}
 
 			if negative {
-				// Select character from opposite side of table as well as turn pixels negative
-				r = 255 - r
-				g = 255 - g
-				b = 255 - b
+				// RGBA returns premultiplied components, so white is alpha.
+				alpha := int(imgSet[i][j].alpha)
+				r = alpha - r
+				g = alpha - g
+				b = alpha - b
 
 				// To preserve negative rgb values for saving png image later down the line, since it uses imgSet
 				if colored {
@@ -268,7 +278,8 @@ func getBrailleChar(x, y int, negative bool, imgSet [][]AsciiPixel) string {
 	for i := 0; i < 4; i++ {
 		for j := 0; j < 2; j++ {
 			if negative {
-				if imgSet[x+i][y+j].charDepth <= BrailleThreshold {
+				pixel := imgSet[x+i][y+j]
+				if pixel.alpha != 0 && pixel.charDepth+255-pixel.alpha <= BrailleThreshold {
 					brailleChar += BrailleStruct[i][j]
 				}
 			} else {
@@ -279,5 +290,5 @@ func getBrailleChar(x, y int, negative bool, imgSet [][]AsciiPixel) string {
 		}
 	}
 
-	return string(brailleChar)
+	return string(rune(brailleChar))
 }
