@@ -23,6 +23,7 @@ import (
 
 type AsciiPixel struct {
 	charDepth      uint32
+	alpha          uint32
 	grayscaleValue [3]uint32
 	rgbValue       [3]uint32
 }
@@ -83,13 +84,14 @@ func ConvertToAsciiPixels(img image.Image, dimensions []int, width, height int, 
 			}
 
 			// Get co1ored RGB values of original pixel for rgbValue in AsciiPixel
-			r2, g2, b2, _ := oldPixel.RGBA()
+			r2, g2, b2, alpha := oldPixel.RGBA()
 			r2 = uint32(r2 / 257)
 			g2 = uint32(g2 / 257)
 			b2 = uint32(b2 / 257)
 
 			temp = append(temp, AsciiPixel{
 				charDepth:      charDepth,
+				alpha:          alpha / 257,
 				grayscaleValue: [3]uint32{r1, g1, b1},
 				rgbValue:       [3]uint32{r2, g2, b2},
 			})
